@@ -1,6 +1,4 @@
--- TypeScript 7 ships its language server as `tsc --lsp`; lspconfig's tsgo config expects a `tsgo` binary.
-local lspconfig_tsgo = dofile(vim.api.nvim_get_runtime_file("lsp/tsgo.lua", false)[1])
-
+-- lspconfig's tsc root_dir warns on every buffer in projects older than TypeScript 7; skip those silently.
 local function has_typescript_7(root)
   if vim.fn.executable(vim.fs.joinpath(root, "node_modules/.bin/tsc")) == 0 then
     return false
@@ -20,10 +18,9 @@ return {
     return vim.lsp.rpc.start({ tsc, "--lsp", "--stdio" }, dispatchers)
   end,
   root_dir = function(bufnr, on_dir)
-    lspconfig_tsgo.root_dir(bufnr, function(root)
-      if has_typescript_7(root) then
-        on_dir(root)
-      end
-    end)
+    local root = vim.fs.root(bufnr, { { "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "bun.lock" }, { ".git" } })
+    if root and has_typescript_7(root) then
+      on_dir(root)
+    end
   end,
 }
